@@ -11,6 +11,7 @@ function rhymeStatsFacetModel(options) {
     }[self.facet]
 
     self.range = 5;    // number of bars
+    self.xAxisMargin = 20;
     self.barMargin = 10;
     self.barTextOffset = 4;
 
@@ -20,7 +21,7 @@ function rhymeStatsFacetModel(options) {
 
     self.draw = function (data) {
         self.drawBars(data);
-        self.drawLabels(data);
+        self.drawAxes(data);
     };
 
     self.setDimensions = function () {
@@ -31,15 +32,29 @@ function rhymeStatsFacetModel(options) {
         self.barSize = self.width / self.range;
     };
 
-    self.drawLabels = function (data) {
-        // TODO
-    }
+    self.getXScale = function(data) {
+        var scale = d3.scaleLinear().range([0, self.width]);
+        scale.domain([0, self.range]);
+        return scale;
+    };
 
     self.getYScale = function(data) {
         var scale = d3.scaleLinear().range([self.height, 0]);
         scale.domain([0, d3.max(_.pluck(data, 'count'))])
         return scale;
     };
+
+    self.drawAxes = function (data) {
+        self.xAxis = d3.axisBottom(self.getXScale(data))
+                       .scale(self.getXScale(data))
+                       .tickFormat(function(y) { return parseInt(y + 1); })
+                       .tickValues(_.map(_.range(0, self.range), function(y) { return y + .5; }));
+        self.svg.append("g")
+                .attr("class", "axis")
+                .attr("transform", "translate(0," + (self.height - self.xAxisMargin) + ")")
+                .call(self.xAxis);
+        self.svg.selectAll(".axis text").attr("y", 10);
+    }
 
     self.drawBars = function (data) {
         let bars = self.svg.selectAll("g")
