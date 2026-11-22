@@ -25,7 +25,7 @@ function rhymeStatsFacetModel(options) {
     };
 
     self.setDimensions = function () {
-        self.width = $(self.selector).width();
+        self.width = $(self.selector).width() || 1000;      // hack to force width, which is sometimes zero
         self.height = 250;
         self.svg.attr("width", self.width)
         self.svg.attr("height", self.height);
