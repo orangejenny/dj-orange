@@ -15,7 +15,7 @@ function rhymeStatsFacetModel(options) {
     self.barTextOffset = 4;
 
     self.getSelectionFilter = function (selection) {
-        // TODO
+        return _.uniq(_.flatten(_.pluck(selection.data(), 'filter'))).join("&&");
     }
 
     self.draw = function (data) {
