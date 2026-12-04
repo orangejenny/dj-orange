@@ -5,6 +5,7 @@ import re
 
 from collections import defaultdict
 from datetime import datetime, timezone
+from functools import reduce
 from json.decoder import JSONDecodeError
 
 from django.conf import settings
@@ -494,6 +495,19 @@ def acquisitions(request):
 
 @require_GET
 @login_required
+def facet(request):
+    template = loader.get_template('rhyme/facet.html')
+    facet = request.GET.get('facet', '')
+    return HttpResponse(template.render({
+        **_rhyme_context(),
+        "title": facet[0].upper() + facet[1:],
+        "has_export": True,
+        "facet": facet,
+    }, request))
+
+
+@require_GET
+@login_required
 def matrix(request):
     template = loader.get_template('rhyme/matrix.html')
     return HttpResponse(template.render({
@@ -548,18 +562,6 @@ def timeline(request):
 
 @require_GET
 @login_required
-def _stats(request, extra_context):
-    template = loader.get_template('rhyme/stats.html')
-    context = {
-        **_rhyme_context(),
-        **extra_context,
-        "has_export": True,
-    }
-    return HttpResponse(template.render(context, request))
-
-
-@require_GET
-@login_required
 def acquisitions_json(request):
     omni_filter = request.GET.get('omni_filter', '')
     album_filters = request.GET.get('album_filters')
@@ -576,7 +578,31 @@ def acquisitions_json(request):
     stats = defaultdict(lambda: 0)
     for album in albums:
         stats[album.date_acquired.strftime("%Y-%m")] += 1
-    return JsonResponse({"stats": stats})
+    return JsonResponse(stats)
+
+
+@require_GET
+@login_required
+def facet_json(request):
+    omni_filter = request.GET.get('omni_filter', '')
+    album_filters = request.GET.get('album_filters')
+    song_filters = request.GET.get('song_filters')
+
+    facet = request.GET.get('facet')
+    songs = Song.list(song_filters=song_filters,
+                      album_filters=album_filters,
+                      omni_filter=omni_filter)
+
+    def _increment_facet(ratings, song):
+        ratings[song['rating']] += 1
+        return ratings
+
+    stats = reduce(_increment_facet, songs.values("rating"), defaultdict(lambda: 0))
+
+    return JsonResponse({
+        'facet': facet,
+        'stats': stats,
+    })
 
 
 @require_GET
@@ -719,4 +745,4 @@ def timeline_json(request):
         for season in seasons:
             stats[year][season] = songs.filter(tag__name__exact=year).filter(tag__name__exact=season).count()
 
-    return JsonResponse({"stats": stats})
+    return JsonResponse(stats)

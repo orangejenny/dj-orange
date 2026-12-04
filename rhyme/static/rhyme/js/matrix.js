@@ -1,36 +1,22 @@
 function rhymeStatsMatrixModel(options) {
-    options.init = false;
     var self = rhymeStatsModel(options);
     self.range = 5;
     self.selector = ".chart-container";
     self.svg = d3.select(self.selector + " svg");
 
     self.getSelectionFilter = function (selection) {
-        var conditions = _.uniq(_.map(selection.data(), function (s) { return "mood=" + s.mood + "&&energy=" + s.energy; }));
-        if (conditions.length > 1) {
+        var filters = _.uniq(_.map(selection.data(), function (s) { return "mood=" + s.mood + "&&energy=" + s.energy; }));
+        if (filters.length > 1) {
             alert("TODO: handle multiple bubbles");
         }
-        return conditions[0];
+        return filters[0];
     };
 
-    self.refresh = function () {
-        self.isLoading(true);
-        $.ajax({
-            method: 'GET',
-            url: self.url,
-            data: self.serializeFilters(),
-            success: function(data) {
-                self.isLoading(false);
-                data = self.reformatData(data.stats);
-                self.setDimensions();
-                $(self.selector + " svg").empty();
-                self.drawAxes();
-                var bubbles = self.drawBubbles(data);
-                self.drawLabels(bubbles);
-                self.attachTooltip(self.selector + " g");
-                self.attachSelectionHandlers(self.selector + " g");
-            },
-        });
+    self.draw = function (data) {
+        self.drawAxes();
+        data = self.drawBubbles(data);
+        self.drawLabels(data);
+
     };
 
     self.setDimensions = function () {
@@ -95,7 +81,7 @@ function rhymeStatsMatrixModel(options) {
         var bubbles = [];
         for (e = 1; e <= self.range; e++) {
             for (m = 1; m <= self.range; m++) {
-                var relevant = _.filter(data, function(d) {
+                var relevant = _.filter(data.stats, function(d) {
                     return d.energy == e && d.mood == m;
                 });
                 var bubble = {
@@ -104,7 +90,6 @@ function rhymeStatsMatrixModel(options) {
                     count: _.reduce(relevant, function(memo, d) {
                         return memo + +d.count;
                     }, 0),
-                    condition: 'mood=' + m + ' and energy=' + e,
                     filename: [moodDescriptions[m - 1], energyDescriptions[e - 1]].join(" "),
                 };
                 bubble.description = bubble.count + " " + bubble.filename + " " + pluralize(bubble.count, "song");

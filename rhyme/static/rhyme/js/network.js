@@ -30,27 +30,55 @@ function ticked(link, node) {
 }
 
 function rhymeStatsNetworkModel(options) {
-    options.init = false;
     var self = rhymeStatsModel(options);
+    self.selector = ".chart-container";
+    self.svg = d3.select(self.selector + " svg");
+
+    self.width = +self.svg.attr("width");
+    self.height = +self.svg.attr("height");
 
     self.getSelectionFilter = function (selection) {
         return "tag=" + _.uniq(_.flatten(_.pluck(selection.data(), 'tags'))).join(",");
     };
 
-    self.refresh = function () {
-        var condition = function(tags) {
-            return _.map(_.uniq(_.compact(tags)), function(t) { return "taglist like '% " + t + " %'" }).join(" and ");
-        };
-        var filename = function(tags) {
-            return _.map(_.uniq(_.compact(tags)), function(t) { return "[" + t + "]"; }).join("");
-        };
-        var selector = ".chart-container",
-            svg = d3.select(selector + " svg"),
-            width = +svg.attr("width"),
-            height = +svg.attr("height");
+    self.draw = function (data) {
+        var simulation = d3.forceSimulation(data.nodes)
+            .force("link", d3.forceLink().id(function(d) { return d.id; }))
+            .force("charge", d3.forceManyBody().strength(-100))
+            .force("center", d3.forceCenter(self.width / 2, self.height / 2));
 
-        svg.html("");
-        svg.attr("viewBox", [0, 0, width, height]);
+        var link = self.svg.append("g")
+                      .attr("class", "links")
+                      .selectAll("line")
+                      .data(data.links)
+                      .enter().append("line")
+                              .attr("stroke-width", function(d) { return Math.sqrt(d.value); });
+
+        var count = function(n) { return n.count; },
+            rScale = d3.scaleLinear()
+                       .range([5, 15])
+                       .domain([d3.min(data.nodes, count), d3.max(data.nodes, count)]);
+        var myColor = d3.scaleSequential().domain([1, _.max(_.pluck(data.nodes, 'category'))]).interpolator(d3.interpolateTurbo);
+        var node = self.svg.append("g")
+                      .attr("class", "nodes")
+                      .selectAll("circle")
+                      .data(data.nodes)
+                      .enter().append("circle")
+                              .attr("r", function(n) { return rScale(n.count); })
+                              .attr("fill", function(d){return myColor(d.category)})
+                              .call(d3.drag()
+                                      .on("start", function(d) { dragStarted(d, simulation); })
+                                      .on("drag", function(d) { dragged(d, simulation); })
+                                      .on("end", function(d) { dragEnded(d, simulation); }));
+
+        simulation.nodes(data.nodes)
+                  .on("tick", function() { ticked(link, node); });
+        simulation.force("link").links(data.links);
+    }
+
+    self.refresh = function () {
+        $(self.selector + " svg").empty();
+        self.svg.attr("viewBox", [0, 0, self.width, self.height]);
 
         var $filters = $("#network-controls"),
             category = $filters.find("[name='category']").val();
@@ -65,66 +93,43 @@ function rhymeStatsNetworkModel(options) {
             }, self.serializeFilters()),
             success: function(data) {
                 self.isLoading(false);
-                data.nodes = _.map(data.nodes, function(node) {
-                    return _.extend(node, {
-                        count: +node.count,
-                        tags: [node.name],
-                        filename: filename([node.name]),
-                    });
-                });
-                var nodesById = _.indexBy(data.nodes, "id"),
-                    nodeNameById = function (id) {
-                        return nodesById[id].name;
-                    };
+                data = self.reformatData(data);
+                self.draw(data);
 
-
-                var simulation = d3.forceSimulation(data.nodes)
-                    .force("link", d3.forceLink().id(function(d) { return d.id; }))
-                    .force("charge", d3.forceManyBody().strength(-100))
-                    .force("center", d3.forceCenter(width / 2, height / 2));
-
-                data.links = _.map(data.links, function(link) {
-                    return _.extend(link, {
-                        tags: [nodeNameById(link.source), nodeNameById(link.target)],
-                        filename: filename([nodeNameById(link.source), nodeNameById(link.target)]),
-                    });
-                });
-
-                var link = svg.append("g")
-                              .attr("class", "links")
-                              .selectAll("line")
-                              .data(data.links)
-                              .enter().append("line")
-                                      .attr("stroke-width", function(d) { return Math.sqrt(d.value); });
-
-                var count = function(n) { return n.count; },
-                    rScale = d3.scaleLinear()
-                               .range([5, 15])
-                               .domain([d3.min(data.nodes, count), d3.max(data.nodes, count)]);
-                var myColor = d3.scaleSequential().domain([1, _.max(_.pluck(data.nodes, 'category'))]).interpolator(d3.interpolateTurbo);
-                var node = svg.append("g")
-                              .attr("class", "nodes")
-                              .selectAll("circle")
-                              .data(data.nodes)
-                              .enter().append("circle")
-                                      .attr("r", function(n) { return rScale(n.count); })
-                                      .attr("fill", function(d){return myColor(d.category)})
-                                      .call(d3.drag()
-                                              .on("start", function(d) { dragStarted(d, simulation); })
-                                              .on("drag", function(d) { dragged(d, simulation); })
-                                              .on("end", function(d) { dragEnded(d, simulation); }));
-
-                simulation.nodes(data.nodes)
-                          .on("tick", function() { ticked(link, node); });
-                simulation.force("link").links(data.links);
-
-                self.attachTooltip(selector + " g circle, " + selector + " g line");
-                self.attachSelectionHandlers(selector + " g circle, " + selector + " g line");
+                self.attachTooltip(self.selector + " g circle, " + self.selector + " g line");
+                self.attachSelectionHandlers(self.selector + " g circle, " + self.selector + " g line");
             },
         });
     };
 
-    // Initialize
+    self.reformatData = function(data) {
+        var filename = function(tags) {
+            return _.map(_.uniq(_.compact(tags)), function(t) { return "[" + t + "]"; }).join("");
+        };
+
+        data.nodes = _.map(data.nodes, function(node) {
+            return _.extend(node, {
+                count: +node.count,
+                tags: [node.name],
+                filename: filename([node.name]),
+            });
+        });
+        var nodesById = _.indexBy(data.nodes, "id"),
+            nodeNameById = function (id) {
+                return nodesById[id].name;
+            };
+
+
+        data.links = _.map(data.links, function(link) {
+            return _.extend(link, {
+                tags: [nodeNameById(link.source), nodeNameById(link.target)],
+                filename: filename([nodeNameById(link.source), nodeNameById(link.target)]),
+            });
+        });
+
+        return data;
+    };
+
     self.refresh();
 
     return self;

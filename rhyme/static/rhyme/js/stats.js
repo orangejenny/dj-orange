@@ -1,3 +1,8 @@
+/**
+  *  Base class for visualization pages.
+  *
+  *  Subclasses should call self.refresh() to initialize themselves.
+  */
 function rhymeStatsModel(options) {
     options.init = false;
     var self = rhymeModel(options);
@@ -33,6 +38,24 @@ function rhymeStatsModel(options) {
 
     self.getSelectionFilter = function (selection) {
         throw new Error("must override getSelectionFilter");
+    };
+
+    self.refresh = function() {
+        self.isLoading(true);
+        $.ajax({
+            method: 'GET',
+            url: self.url,
+            data: self.serializeFilters(),
+            success: function(data) {
+                self.isLoading(false);
+                data = self.reformatData(data);
+                self.setDimensions();
+                $(self.selector + " svg").empty();
+                self.draw(data);
+                self.attachTooltip(self.selector + " g");
+                self.attachSelectionHandlers(self.selector + " g");
+            },
+        });
     };
 
     self.getSelectionFilename = function (selection) {
@@ -148,11 +171,6 @@ function rhymeStatsModel(options) {
         obj.selectAll("rect, circle").classed("selected", !isSelected);
         self.setClearVisibility();
     };
-
-    // Initialize
-    if (options.init || options.init === undefined) {
-        self.refresh();
-    }
 
     return self;
 }
