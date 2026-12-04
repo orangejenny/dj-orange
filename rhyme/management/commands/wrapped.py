@@ -20,11 +20,9 @@ class Command(BaseCommand):
         '''
             acquired
                 albums vs mixes
-            rated vs unrated
-            mood
-            energy
-            rating
+            artists
             tags
+                untagged
                 most frequent
                 unique?
                 people
@@ -59,6 +57,8 @@ class Command(BaseCommand):
         self.print_facet(songs, 'mood')
         self.print_facet(songs, 'energy')
 
+        self.print_artists(songs)
+
     def print_facet(self, songs, facet="rating"):
         print()
         total = len(songs)
@@ -66,3 +66,15 @@ class Command(BaseCommand):
             count = songs.filter(**{facet: i}).count()
             percent = round(count * 100 / total)
             print(f"{facet} {i}: {percent}%")
+
+    def print_artists(self, songs):
+        print()
+        artist_counts = Counter([song.artist.name for song in songs])
+        print(f"{len(artist_counts)} artists")
+        print("Artists:")
+        for item in artist_counts.most_common():
+            (artist, count) = item
+            if count > 1:
+                print(f"\t{artist}: {count}")
+        unique = [artist for artist, count in artist_counts.items() if count == 1]
+        print(f"{len(unique)} artists with a single song, including {unique[:3]}")
