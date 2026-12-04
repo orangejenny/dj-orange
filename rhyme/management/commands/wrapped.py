@@ -18,9 +18,6 @@ class Command(BaseCommand):
         year = int(options.get("year"))
 
         '''
-            acquired
-                albums vs mixes
-            artists
             tags
                 untagged
                 most frequent
@@ -33,6 +30,14 @@ class Command(BaseCommand):
 
         print(f"\n========== Acquired {year} ===========")
         songs = Song.list(album_filters=f"date_acquired<={year}&&date_acquired>={year}")
+
+        albums = Album.list(album_filters=f"date_acquired<={year}&&date_acquired>={year}")
+        non_mixes = albums.filter(is_mix=False).values_list("name")
+        mixes = albums.filter(is_mix=True).values_list("name")
+        print(f"{len(albums)}")
+        print(f"\t{len(non_mixes)} real albums, including {non_mixes[:3]}")
+        print(f"\t{len(mixes)} mixes, including {mixes[:3]}")
+
         self.print_all_stats(songs)
 
         print(f"\n========== Tagged {year} ===========")
