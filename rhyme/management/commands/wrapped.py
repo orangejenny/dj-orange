@@ -52,11 +52,11 @@ class Command(BaseCommand):
 
         self.print_artists(songs)
 
+        self.print_years(songs)
+
         self.print_seasons(songs)
 
         self.print_tags(songs)
-
-        # TODO: Release years
 
     def print_facet(self, songs, facet="rating"):
         print()
@@ -93,6 +93,19 @@ class Command(BaseCommand):
                 print(f"\t{artist}: {count}")
         unique = [artist for artist, count in artist_counts.items() if count == 1]
         print(f"{len(unique)} artists with a single song, including {unique[:3]}")
+
+    def print_years(self, songs):
+        print()
+        total = len(songs)
+        counts = defaultdict(lambda: 0)
+        for song in songs:
+            if song.year:
+                decade = str(song.year)[:3] + '0'
+                counts[decade] += 1
+
+        for decade, count in counts.items():
+            percent = round(count * 100 / total)
+            print(f"{decade}s: {percent}%")
 
     def print_seasons(self, songs):
         print()
