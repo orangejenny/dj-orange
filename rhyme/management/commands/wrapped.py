@@ -17,17 +17,6 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         year = int(options.get("year"))
 
-        '''
-            tags
-                untagged
-                most frequent
-                unique?
-                people
-                colors
-                co-occurrence
-        '''
-
-
         print(f"\n========== Acquired {year} ===========")
         songs = Song.list(album_filters=f"date_acquired<={year}&&date_acquired>={year}")
 
@@ -44,15 +33,11 @@ class Command(BaseCommand):
         songs = Song.list(song_filters=f"tag*={year}")
         self.print_all_stats(songs)
 
-        '''
         last_year = year - 1
         last_year = input(f"Compare with year [{last_year}]? (q to quit) ") or last_year
-        #print(f"\n========== {year} versus {last_year} ===========")
-
         print(f"\n========== {year} not {last_year} ===========")
         songs = Song.list(song_filters=f"tag*={year}&&tag!={last_year}")
         self.print_all_stats(songs)
-        '''
 
     def print_all_stats(self, songs):
         print()
