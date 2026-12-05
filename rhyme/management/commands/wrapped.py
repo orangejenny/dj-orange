@@ -48,13 +48,14 @@ class Command(BaseCommand):
         self.print_facet(songs, 'mood')
         self.print_facet(songs, 'energy')
 
+        self.print_times(songs)
+
         self.print_artists(songs)
 
         self.print_seasons(songs)
 
         self.print_tags(songs)
 
-        # TODO: Longest & shortest song
         # TODO: Release years
 
     def print_facet(self, songs, facet="rating"):
@@ -65,6 +66,21 @@ class Command(BaseCommand):
             if count:
                 percent = round(count * 100 / total)
                 print(f"{facet} {i}: {percent}%")
+
+    def print_times(self, songs):
+        print()
+        min = songs[0]
+        max = songs[0]
+
+        for song in songs:
+            if song.time < min.time:
+                min = song
+            if song.time > max.time:
+                max = song
+
+        print(f"Shortest song: {min.name} ({min.artist})")
+        print(f"Longest song: {max.name} ({max.artist})")
+
 
     def print_artists(self, songs):
         print()
