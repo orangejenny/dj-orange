@@ -13,14 +13,16 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument('year', help="Year to summarize")
+        parser.add_argument('other_years', help="Comparison year", nargs="*")
 
     def handle(self, *args, **options):
-        year = int(options.get("year"))
+        self.year = int(options.get("year"))
+        other_years = [int(y) for y in options.get("other_years")]
 
-        print(f"\n========== Acquired {year} ===========")
-        songs = Song.list(album_filters=f"date_acquired<={year}&&date_acquired>={year}")
+        print(f"\n========== Acquired {self.year} ===========")
+        songs = Song.list(album_filters=f"date_acquired<={self.year}&&date_acquired>={self.year}")
 
-        albums = Album.list(album_filters=f"date_acquired<={year}&&date_acquired>={year}")
+        albums = Album.list(album_filters=f"date_acquired<={self.year}&&date_acquired>={self.year}")
         non_mixes = albums.filter(is_mix=False).values_list("name")
         mixes = albums.filter(is_mix=True).values_list("name")
         print(f"{len(albums)}")
@@ -29,15 +31,14 @@ class Command(BaseCommand):
 
         self.print_all_stats(songs)
 
-        print(f"\n========== Tagged {year} ===========")
-        songs = Song.list(song_filters=f"tag*={year}")
+        print(f"\n========== Tagged {self.year} ===========")
+        songs = Song.list(song_filters=f"tag*={self.year}")
         self.print_all_stats(songs)
 
-        last_year = year - 1
-        last_year = input(f"Compare with year [{last_year}]? (q to quit) ") or last_year
-        print(f"\n========== {year} not {last_year} ===========")
-        songs = Song.list(song_filters=f"tag*={year}&&tag!={last_year}")
-        self.print_all_stats(songs)
+        for other_year in other_years:
+            print(f"\n========== {self.year} not {other_year} ===========")
+            songs = Song.list(song_filters=f"tag*={self.year}&&tag!={other_year}")
+            self.print_all_stats(songs)
 
     def print_all_stats(self, songs):
         print()
@@ -49,13 +50,21 @@ class Command(BaseCommand):
 
         self.print_artists(songs)
 
+        self.print_seasons(songs)
+
+        self.print_tags(songs)
+
+        # TODO: Longest & shortest song
+        # TODO: Release years
+
     def print_facet(self, songs, facet="rating"):
         print()
         total = len(songs)
         for i in [5, 4, 3, 2, 1, None]:
             count = songs.filter(**{facet: i}).count()
-            percent = round(count * 100 / total)
-            print(f"{facet} {i}: {percent}%")
+            if count:
+                percent = round(count * 100 / total)
+                print(f"{facet} {i}: {percent}%")
 
     def print_artists(self, songs):
         print()
@@ -68,3 +77,50 @@ class Command(BaseCommand):
                 print(f"\t{artist}: {count}")
         unique = [artist for artist, count in artist_counts.items() if count == 1]
         print(f"{len(unique)} artists with a single song, including {unique[:3]}")
+
+    def print_seasons(self, songs):
+        print()
+        total = len(songs)
+        counts = defaultdict(lambda: 0)
+        seasons = ['winter', 'spring', 'summer', 'autumn']
+        for song in songs:
+            for season in seasons:
+                if season in song.tags():
+                    counts[season] += 1
+
+        for season, count in counts.items():
+            percent = round(count * 100 / total)
+            print(f"{season}: {percent}%")
+
+    def print_tags(self, songs):
+        print()
+
+        tag_counts = defaultdict(lambda: 0)
+        untagged_count = 0
+        for song in songs:
+            if song.tags():
+                for t in song.tags():
+                    tag_counts[t] += 1
+            else:
+                untagged_count += 1
+
+        percent = round(untagged_count * 100 / songs.count())
+        if untagged_count:
+            print(f"Untagged songs: {untagged_count} ({percent}%)")
+
+        tag_counts = Counter(tag_counts)
+        print("Frequent tags:")
+        for tag, count in tag_counts.most_common(8):
+            print(f"\t{tag}: {count}")
+
+        self._print_tag_category(tag_counts, "colors")
+        self._print_tag_category(tag_counts, "people")
+
+    def _print_tag_category(self, tag_counts, category="colors"):
+        print()
+
+        canon = [t.name for t in Tag.objects.filter(category=category)]
+        print(f"{category[0].upper()}{category[1:]}:")
+        for tag, count in tag_counts.most_common():
+            if tag in canon:
+                print(f"\t{tag}: {count}")
