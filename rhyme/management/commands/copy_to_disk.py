@@ -29,7 +29,9 @@ class Command(BaseCommand):
             for f in location_files:
                 f = os.path.join(self.location, f)
                 if os.path.exists(f):
-                    print(f"Removing {f}")
+                    if f.endswith('.mp3'):
+                        if not f.startswith('.'):
+                            print(f"Removing {f}")
                     os.remove(f)
                 else:
                     print(f"Could not find {f}")
