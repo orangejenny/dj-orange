@@ -17,13 +17,13 @@ Songs can be filtered by simple attributes or by complex query.
 
 Any filtered set of songs can then be exported into a playlist, an M3U file based on local filenames. Different devices with different file hierarchies can be configured.
 
-![screenshot of song list](https://github.com/orangejenny/dj-orange/blob/master/readme/songs.png?raw=true)
+![screenshot of song list](https://raw.githubusercontent.com/orangejenny/dj-orange/refs/heads/main/readme/songs.png)
 
 ### Albums
 
-Albums store some additional metadata. Playlsits can be generated based on albums instead of songs.
+Albums store some additional metadata. Playlists can be generated based on albums instead of songs.
 
-![screenshot of album list](https://github.com/orangejenny/dj-orange/blob/master/readme/albums.png?raw=true)
+![screenshot of album list](https://raw.githubusercontent.com/orangejenny/dj-orange/refs/heads/main/readme/albums.png)
 
 ### Visualizations
 
@@ -31,11 +31,11 @@ Visualizations allow exploration of data and the generation of novel playlists.
 
 #### Network: interactive exploration of tags that appear together
 
-![screenshot of network visualization](https://github.com/orangejenny/dj-orange/blob/master/readme/network.png?raw=true)
+![screenshot of network visualization](https://raw.githubusercontent.com/orangejenny/dj-orange/refs/heads/main/readme/network.png)
 
 #### Matrix: combining mood and energy
 
-![screenshot of matrix visualization](https://github.com/orangejenny/dj-orange/blob/master/readme/matrix.png?raw=true)
+![screenshot of matrix visualization](https://raw.githubusercontent.com/orangejenny/dj-orange/refs/heads/main/readme/matrix.png)
 
 ### Additional Commands
 
